@@ -3,16 +3,12 @@
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { Container } from "../ui/Container";
-
-/** Prose answer: roomy line spacing and paragraph gaps at a readable measure. */
-const Prose = ({ children }: { children: ReactNode }) => (
-  <div className="flex w-full flex-col gap-4 pr-9 font-sans text-[15px] font-light leading-[1.7] text-olive-grey max-lg:pr-0">{children}</div>
-);
-/** The key point of an answer, set heavier and darker so it can be skimmed. (Turns white in the open panel.) */
-const B = ({ children }: { children: ReactNode }) => <strong className="font-medium text-odin-grey">{children}</strong>;
+import { B, Prose } from "./FaqProse";
 
 // Source: masseusehealth.co/products/niseko-ice-bath ("Niseko Ice Bath FAQs"). "Why buy" is rewritten for ODIN.
-const QUESTIONS: { q: string; a: ReactNode }[] = [
+export type FaqItem = { q: string; a: ReactNode };
+
+const QUESTIONS: FaqItem[] = [
   {
     q: "What's included in my purchase?",
     a: (
@@ -133,22 +129,36 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
 const ON_DARK =
   "[--color-odin-grey:var(--color-white)] [--color-olive-grey:var(--color-muted-on-dark)] [--color-muted:var(--color-muted-on-dark)] [--color-line:var(--color-olive-grey-line)]";
 
-export function Faq() {
+/** FAQ accordion. Defaults to the Niseko Ice Bath's questions; other products pass their own. */
+export function Faq({
+  title = "Niseko Ice Bath FAQs",
+  intro = "Your path to peak performance starts here.",
+  questions = QUESTIONS,
+  download = { label: "Download the spec sheet (PDF)", href: "#" },
+}: {
+  title?: string;
+  intro?: string;
+  questions?: FaqItem[];
+  /** null hides the link (e.g. while a product's manual isn't available yet). */
+  download?: { label: string; href: string } | null;
+}) {
   const [open, setOpen] = useState<number | null>(0);
 
   return (
     <section className="bg-white py-16 max-lg:py-10">
       <Container className="flex flex-col gap-5">
         <div className="flex flex-col gap-[14px]">
-          <h2 className="text-h2 text-odin-grey">Niseko Ice Bath FAQs</h2>
-          <p className="text-body text-muted">Your path to peak performance starts here.</p>
+          <h2 className="text-h2 text-odin-grey">{title}</h2>
+          <p className="text-body text-muted">{intro}</p>
         </div>
-        <a href="#" className="flex items-center gap-2 self-start hover:opacity-80">
-          <span className="text-label-md whitespace-nowrap text-odin-grey">Download the spec sheet (PDF)</span>
-          <Image src="/figma/faq/arrow-right.svg" alt="" width={16} height={16} />
-        </a>
+        {download && (
+          <a href={download.href} className="flex items-center gap-2 self-start hover:opacity-80">
+            <span className="text-label-md whitespace-nowrap text-odin-grey">{download.label}</span>
+            <Image src="/figma/faq/arrow-right.svg" alt="" width={16} height={16} />
+          </a>
+        )}
         <div className="flex flex-col border-b border-line">
-          {QUESTIONS.map((item, i) => {
+          {questions.map((item, i) => {
             const isOpen = open === i;
             return (
               <div

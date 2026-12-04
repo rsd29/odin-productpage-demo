@@ -19,7 +19,7 @@ const FEATURES = [
 ];
 
 /** Each benefit with its own icon (rather than a tick), so the list reads as distinct outcomes. */
-const BENEFITS: { label: string; icon: FeatureIconName }[] = [
+const BENEFITS: Benefit[] = [
   { label: "Faster recovery", icon: "recovery" },
   { label: "Less soreness and inflammation", icon: "soreness" },
   { label: "Supports immune function", icon: "immune" },
@@ -32,7 +32,7 @@ const BENEFITS: { label: string; icon: FeatureIconName }[] = [
 const SIZE_HEAD = SIZE_ORDER.map((id) => SIZES[id].name);
 const perSize = (fn: (id: (typeof SIZE_ORDER)[number]) => string) => SIZE_ORDER.map(fn);
 
-function SpecTable({ head, rows }: { head?: string[]; rows: [string, ...string[]][] }) {
+export function SpecTable({ head, rows }: { head?: string[]; rows: [string, ...string[]][] }) {
   return (
     <div className="flex flex-col pl-[30px] max-lg:pl-0">
       {head && (
@@ -72,7 +72,7 @@ const Tick = () => (
 );
 
 /** Ticked features in one column (some products have long feature names), aligned with the accordion title. */
-function PointGrid({ items }: { items: string[] }) {
+export function PointGrid({ items }: { items: string[] }) {
   return (
     <ul className="flex flex-col pl-[30px]">
       {items.map((label, i) => (
@@ -88,11 +88,13 @@ function PointGrid({ items }: { items: string[] }) {
   );
 }
 
+export type Benefit = { label: string; icon: FeatureIconName };
+
 /** Benefits in one column, each with its own icon in a soft disc. */
-function BenefitList() {
+export function BenefitList({ benefits = BENEFITS }: { benefits?: Benefit[] }) {
   return (
     <ul className="flex flex-col pl-[30px]">
-      {BENEFITS.map((b, i) => (
+      {benefits.map((b, i) => (
         <li
           key={b.label}
           className={`flex min-w-0 items-center gap-3 py-[10px] ${i > 0 ? "border-t-[0.5px] border-line" : ""}`}
@@ -107,7 +109,10 @@ function BenefitList() {
   );
 }
 
-const ITEMS: { id: string; title: string; icon: string; content: ReactNode }[] = [
+/** One accordion panel. `icon` is one of the /figma/hero/acc-*.svg icons. */
+export type TechItem = { id: string; title: string; icon: string; content: ReactNode };
+
+const ITEMS: TechItem[] = [
   { id: "features", title: "Features", icon: "/figma/hero/acc-features.svg", content: <PointGrid items={FEATURES} /> },
   { id: "benefits", title: "Benefits", icon: "/figma/hero/acc-benefits.svg", content: <BenefitList /> },
   {
@@ -182,8 +187,9 @@ const ITEMS: { id: string; title: string; icon: string; content: ReactNode }[] =
   },
 ];
 
-export function TechnicalDetails() {
-  const [open, setOpen] = useState<Set<string>>(() => new Set(["features"]));
+/** Buy-box accordion (all panels start closed). Defaults to the Niseko Ice Bath; other products pass their own panels. */
+export function TechnicalDetails({ items = ITEMS }: { items?: TechItem[] }) {
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
   const toggle = (id: string) =>
     setOpen((prev) => {
       const next = new Set(prev);
@@ -194,7 +200,7 @@ export function TechnicalDetails() {
 
   return (
     <div className="flex w-full flex-col border-b border-line">
-      {ITEMS.map((item) => {
+      {items.map((item) => {
         const isOpen = open.has(item.id);
         return (
           <div key={item.id} className="flex flex-col border-t border-line py-4">

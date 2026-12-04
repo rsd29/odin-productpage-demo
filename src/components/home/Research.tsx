@@ -204,6 +204,8 @@ export function Research() {
                   label={`What the research says: ${m.toLowerCase()}`}
                   gap="gap-2"
                   itemClassName="max-lg:w-[280px]"
+                  dots
+                  tone="dark"
                   items={TILES[m].map((t, i) => ({ key: t.title, node: <TileCard t={t} i={i} /> }))}
                 />
               </div>

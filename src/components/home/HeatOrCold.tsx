@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { NISEKO_HREF } from "../product/nav";
+import { GLOW_HREF, NISEKO_HREF, PURELIGHT_HREF } from "../product/nav";
+import { SIZES as GLOW_SIZES } from "../glow/data";
 import { SIZES, money, type Pricing } from "../product/data";
 import { CampaignBadge } from "../ui/CampaignBadge";
 import { ButtonLink } from "../ui/Button";
@@ -29,8 +30,9 @@ const TILES: Tile[] = [
     eyebrow: "INFRARED INDOOR SAUNA",
     name: "Glow+",
     promise: "Heat that helps you recover.",
-    pricing: { price: 3877, compareAt: 5995, save: 2118, discountPct: 35 },
+    pricing: GLOW_SIZES["1p"].pricing, // "From": the 1P, as on the Glow+ collection
     cta: "Shop Glow+",
+    href: GLOW_HREF,
     img: "/figma/home/glow-plus.webp",
     frame: { ratio: 2200 / 1800, x: 0.5, y: 0.45 },
   },
@@ -40,6 +42,7 @@ const TILES: Tile[] = [
     promise: "Full-spectrum heat, built for outdoors.",
     pricing: { price: 6877, compareAt: 9995, save: 3118, discountPct: 31 },
     cta: "Shop PureLight",
+    href: PURELIGHT_HREF,
     // Cut-out on transparent: centred on the sauna, which then fills ~85% of the card's height.
     img: "/figma/home/purelight.webp",
     frame: { ratio: 3000 / 2400, x: 0.525, y: 0.49 },
@@ -48,7 +51,7 @@ const TILES: Tile[] = [
     eyebrow: "ICE BATH",
     name: "Niseko Ice Bath",
     promise: "Cold on tap. Down to 3°C.",
-    pricing: SIZES.solo.withChiller,
+    pricing: SIZES.solo.withChiller, // "From": the Solo with its 1HP chiller, as in the mega menu and collection
     cta: "Shop Niseko",
     href: NISEKO_HREF,
     img: "/figma/home/niseko.webp",
@@ -71,7 +74,7 @@ function PriceLine({ p }: { p: Pricing }) {
 
 function Card({ t }: { t: Tile }) {
   return (
-    <article className="flex w-full flex-col overflow-hidden rounded-[8px] bg-warm-off-white">
+    <article className="flex h-full w-full flex-col overflow-hidden rounded-[8px] bg-warm-off-white">
       <div className="relative h-[400px] w-full bg-gradient-to-b from-[#e8e0d4] to-[#ccc4b5] max-lg:h-[300px]">
         {t.img &&
           (t.frame ? (
@@ -80,10 +83,11 @@ function Card({ t }: { t: Tile }) {
             <Image src={t.img} alt={t.name} fill sizes="(min-width: 1024px) 420px, 290px" className="object-cover" />
           ))}
       </div>
-      <div className="flex flex-col gap-[10px] p-7 max-lg:p-6">
+      {/* The price and button sit at the bottom, level across the row, whatever the copy's length. */}
+      <div className="flex flex-1 flex-col gap-[10px] p-7 max-lg:p-6">
         <p className="text-label-sm text-muted">{t.eyebrow}</p>
         <h3 className="text-h2 text-odin-grey">{t.name}</h3>
-        <p className="text-body text-olive-grey">{t.promise}</p>
+        <p className="text-body mb-auto text-olive-grey">{t.promise}</p>
         <PriceLine p={t.pricing} />
         <div className="flex flex-wrap items-center gap-5 pt-[10px]">
           <ButtonLink href={t.href ?? "#"}>{t.cta}</ButtonLink>

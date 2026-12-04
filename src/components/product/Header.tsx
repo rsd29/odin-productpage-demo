@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCart } from "../cart/CartContext";
 import { Container } from "../ui/Container";
 import { LiquidGlass } from "../ui/LiquidGlass";
 import { MegaMenuPanel } from "./MegaMenu";
@@ -30,6 +31,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
   // Keeps the last menu rendered while the panel fades out.
   const [shownId, setShownId] = useState(MENUS[0].id);
   const [drawer, setDrawer] = useState(false);
+  const { count, openCart } = useCart();
   const openTimer = useRef<number | undefined>(undefined);
   const closeTimer = useRef<number | undefined>(undefined);
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -164,7 +166,10 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             </Link>
             <div className="flex-1" />
             <ul
-              className={`flex items-center gap-10 font-display text-[16px] font-medium leading-[1.5] max-xl:gap-7 max-lg:hidden ${
+              // Large at the top of the page; a step smaller in the compact header once scrolled.
+              className={`flex items-center gap-10 font-display font-medium leading-[1.3] transition-[font-size] ${SIZE_EASE} max-xl:gap-7 max-lg:hidden ${
+                scrolled ? "text-[20px] max-xl:text-[18px]" : "text-[24px] max-xl:text-[21px]"
+              } ${
                 light ? "text-odin-cream" : "text-odin-grey"
               } ${ink}`}
             >
@@ -214,10 +219,15 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
               <button type="button" aria-label="Search" className={`${CONTROL} cursor-pointer`}>
                 <Image src="/figma/header/search.svg" alt="" width={22} height={22} className={iconInk} />
               </button>
-              <a href="#" aria-label="Bag, 0 items" className={`${CONTROL} gap-[6px]`}>
+              <button
+                type="button"
+                onClick={openCart}
+                aria-label={`Bag, ${count} ${count === 1 ? "item" : "items"}`}
+                className={`${CONTROL} cursor-pointer gap-[6px]`}
+              >
                 <Image src="/figma/header/bag.svg" alt="" width={22} height={22} className={iconInk} />
-                <span className={`text-label-sm ${light ? "text-odin-cream" : "text-odin-grey"} ${ink}`}>0</span>
-              </a>
+                <span className={`text-label-sm tabular-nums ${light ? "text-odin-cream" : "text-odin-grey"} ${ink}`}>{count}</span>
+              </button>
               <button
                 ref={burger}
                 type="button"
@@ -241,7 +251,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
           role="region"
           aria-label={`${MENUS.find((m) => m.id === shownId)?.label} menu`}
           inert={!menuOpen}
-          className={`absolute inset-x-0 top-full border-t border-line bg-odin-cream shadow-[0_16px_32px_rgba(0,0,0,0.1)] transition-[opacity,translate,visibility] duration-250 ease-out motion-reduce:transition-none max-lg:hidden ${
+          className={`absolute inset-x-0 top-full border-t border-line bg-white shadow-[0_16px_32px_rgba(0,0,0,0.1)] transition-[opacity,translate,visibility] duration-250 ease-out motion-reduce:transition-none max-lg:hidden ${
             menuOpen ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0"
           }`}
         >

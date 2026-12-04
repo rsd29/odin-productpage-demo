@@ -3,13 +3,33 @@ import Link from "next/link";
 import { Button } from "../ui/Button";
 import { Container } from "../ui/Container";
 import { PaymentMarks } from "../ui/PaymentMarks";
+import { ACCESSORIES_COLLECTION, NISEKO_COLLECTION, SAUNA_COLLECTIONS } from "./routes";
+
+/** Footer links that go somewhere yet; the rest are placeholders. */
+const HREFS: Record<string, string> = {
+  "Traditional Saunas": SAUNA_COLLECTIONS.traditional.href,
+  "Infrared Saunas": SAUNA_COLLECTIONS.infrared.href,
+  "DualCore Saunas": SAUNA_COLLECTIONS.dualcore.href,
+  "Ice Baths": NISEKO_COLLECTION,
+  Accessories: ACCESSORIES_COLLECTION,
+  "Founder’s Story": "/about#founder",
+  "About Us": "/about",
+  FAQs: "/faqs",
+  "Contact Us": "/contact",
+  "Shipping and Returns": "/support#shipping-and-returns",
+  "Buy Now Pay Later": "/buy-now-pay-later",
+  "Privacy Policy": "/support#privacy-policy",
+  "Terms of Use": "/support#terms-of-use",
+  "Warranty Information": "/support#warranty-information",
+  "Security Policy": "/support#security",
+};
 
 const COLUMNS = [
-  { title: "SHOP", links: ["Infrared saunas", "Traditional saunas", "Ice baths", "Ritual bundles", "Shop all"] },
-  { title: "LEARN", links: ["The science", "Founder’s story", "About us", "Blog", "FAQs"] },
+  { title: "SHOP", links: ["Traditional Saunas", "Infrared Saunas", "DualCore Saunas", "Ice Baths", "Accessories"] },
+  { title: "LEARN", links: ["Founder’s Story", "About Us", "FAQs"] },
   {
     title: "SUPPORT",
-    links: ["Contact us", "Track your order", "Delivery & setup", "Warranty", "Privacy & security", "Terms of use"],
+    links: ["Contact Us", "Warranty Information", "Shipping and Returns", "Buy Now Pay Later", "Privacy Policy", "Terms of Use", "Security Policy"],
   },
 ];
 
@@ -59,9 +79,9 @@ export function Footer() {
   return (
     <footer data-header-theme="dark" className="bg-odin-grey pb-10 pt-24 max-lg:pb-8 max-lg:pt-14">
       <Container className="flex flex-col gap-16 max-lg:gap-10">
-        <div className="flex items-start gap-16 max-xl:gap-10 max-lg:flex-col">
-          <div className="flex w-[420px] shrink-0 flex-col items-start gap-[26px] max-xl:w-[300px] max-lg:w-full">
-            <Link href="/" aria-label="ODIN home" className="transition-opacity hover:opacity-80">
+        <div className="grid grid-cols-[minmax(240px,0.95fr)_minmax(0,2fr)] items-start gap-20 max-xl:gap-12 max-lg:grid-cols-1 max-lg:gap-10">
+          <div className="flex w-full max-w-[360px] flex-col items-start gap-[26px] max-lg:max-w-[420px]">
+            <Link href="/" aria-label="ODIN Home" className="transition-opacity hover:opacity-80">
               <Image
                 src="/figma/footer/odin-lockup-white.png"
                 alt="ODIN"
@@ -88,8 +108,14 @@ export function Footer() {
               </Button>
             </form>
             <p className="text-body whitespace-pre-wrap text-muted-on-dark">
-              {"Talk to a specialist  "}
+              {"Talk to a Team  "}
               <a href="tel:1300423428">1300 423 428</a>, Mon–Sat
+            </p>
+            <p className="text-body -mt-4 text-muted-on-dark">
+              Showroom:{" "}
+              <a href="https://maps.google.com/?q=117+York+Street,+South+Melbourne+VIC+3205" target="_blank" rel="noopener noreferrer" className="hover:text-odin-cream">
+                117 York Street, South Melbourne
+              </a>
             </p>
             <ul className="flex items-center gap-2" aria-label="Follow ODIN">
               {SOCIALS.map((so) => (
@@ -107,27 +133,31 @@ export function Footer() {
               ))}
             </ul>
           </div>
-          {/* Phones: link columns in a two-column grid. */}
-          <div className="contents max-lg:grid max-lg:w-full max-lg:grid-cols-2 max-lg:gap-x-6 max-lg:gap-y-10">
+          {/* Give support more room; on phones it spans the two navigation columns. */}
+          <div className="grid grid-cols-[1fr_0.8fr_1.2fr] gap-x-8 gap-y-10 max-sm:grid-cols-2 max-sm:gap-x-6">
           {COLUMNS.map((col) => (
-            <nav key={col.title} aria-label={col.title} className="flex min-w-0 flex-1 flex-col gap-[14px]">
+            <nav key={col.title} aria-label={col.title} className={`flex min-w-0 flex-col gap-5 ${col.title === "SUPPORT" ? "max-sm:col-span-2" : ""}`}>
               {/* Headings set heavier and brighter than the links beneath them. */}
               <p className="text-label-sm whitespace-nowrap text-white">{col.title}</p>
-              {col.links.map((l) => (
-                <a key={l} href="#" className="text-body whitespace-nowrap text-odin-cream hover:opacity-70">
-                  {l}
-                </a>
-              ))}
+              <ul className={`grid gap-x-6 gap-y-[14px] ${col.title === "SUPPORT" ? "max-sm:grid-cols-2" : ""}`}>
+                {col.links.map((l) => (
+                  <li key={l}>
+                    <a href={HREFS[l] ?? "#"} className="text-body text-odin-cream hover:opacity-70">
+                      {l}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </nav>
           ))}
           </div>
         </div>
-        <div className="flex items-center gap-4 border-t border-olive-grey-line pt-7 max-lg:flex-col max-lg:items-start">
-          <p className="text-body whitespace-nowrap text-muted-on-dark">
-            © 2026 ODIN. All rights reserved.
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-5 border-t border-olive-grey-line pt-7 max-lg:flex-col max-lg:items-start">
+          <p className="text-body flex flex-wrap gap-x-4 gap-y-1 text-muted-on-dark">
+            <span className="whitespace-nowrap">© 2026 ODIN. All rights reserved.</span>
+            <span className="whitespace-nowrap">ABN 26 700 111 146</span>
           </p>
-          <span className="flex-1" />
-          <PaymentMarks tone="muted-on-dark" />
+          <div className="ml-auto max-lg:ml-0"><PaymentMarks tone="muted-on-dark" /></div>
         </div>
       </Container>
     </footer>

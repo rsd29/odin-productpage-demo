@@ -25,11 +25,11 @@ export type Size = {
   weight?: number;
   /** Variant cut-out (with step). */
   image: string;
-  tubOnlyImage?: string;
   /** Black-finish cut-outs, shown when Black is selected. */
-  black: { image: string; tubOnlyImage?: string };
+  black: { image: string };
+  /** With the 1HP chiller. */
   withChiller: Pricing;
-  /** Only the Solo is sold as tub only. */
+  /** The tub on its own, without a chiller. Undefined until confirmed: shown as "Price TBC". */
   tubOnly?: Pricing;
 };
 
@@ -45,8 +45,7 @@ export const SIZES: Record<SizeId, Size> = {
     capacity: "260 L",
     weight: 95, // placeholder estimate
     image: "/products/niseko/variant-solo.webp",
-    tubOnlyImage: "/products/niseko/variant-solo-tub.webp",
-    black: { image: "/products/niseko/black-1.webp", tubOnlyImage: "/products/niseko/black-2.webp" },
+    black: { image: "/products/niseko/black-1.webp" },
     withChiller: { price: 5577, compareAt: 8495, save: 2918, discountPct: 34 },
     tubOnly: { price: 4995, compareAt: 7995, save: 3000, discountPct: 38 },
   },
@@ -83,16 +82,57 @@ export const SIZES: Record<SizeId, Size> = {
 
 export const SIZE_ORDER: SizeId[] = ["solo", "lux", "grande"];
 
+export type ChillerId = "1hp" | "tub";
+
+export type Chiller = {
+  id: ChillerId;
+  name: string;
+  image: string;
+  /** Ticked spec lines on the card. */
+  specs: string[];
+};
+
+/**
+ * The two ways to buy a Niseko: with the 1HP chiller, or the tub on its own. A MOCK-UP for the client: the
+ * tub-only price is confirmed for the Solo only (see `tubOnly`), and the tub-only lines are drafts.
+ */
+export const CHILLERS: Chiller[] = [
+  {
+    id: "1hp",
+    name: "1HP Chiller",
+    image: "/products/niseko/chiller.webp",
+    specs: ["Low of 3°C", "Heats to 35°C", "Ozone filtration", "App controlled"],
+  },
+  {
+    id: "tub",
+    name: "Tub Only",
+    image: "/products/niseko/tub-only.webp",
+    specs: ["Fill with ice and water", "Same 316 steel tub and cover", "Add the 1HP chiller later"],
+  },
+];
+
+export const chillerById = (id: ChillerId) => CHILLERS.find((c) => c.id === id) ?? CHILLERS[0];
+
 export type AddonId = "filter" | "chiller-warranty" | "tub-warranty";
 
-export const ADDONS: { id: AddonId; name: string; price: number; needsChiller: boolean }[] = [
-  { id: "filter", name: "Ice Bath Chiller Filter (1HP)", price: 59.95, needsChiller: true },
-  { id: "chiller-warranty", name: "1 Year Extended Chiller Warranty", price: 495, needsChiller: true },
-  { id: "tub-warranty", name: "5 Year Extended Ice Bath Warranty", price: 495, needsChiller: false },
+/** Add-ons that need the chiller: greyed out, with a note, when the tub only is chosen. */
+export const NEEDS_CHILLER: AddonId[] = ["filter", "chiller-warranty"];
+
+export const ADDONS: { id: AddonId; name: string; price: number }[] = [
+  { id: "filter", name: "Ice Bath Chiller Filter (1HP)", price: 59.95 },
+  { id: "chiller-warranty", name: "1 Year Extended Chiller Warranty", price: 495 },
+  { id: "tub-warranty", name: "5 Year Extended Ice Bath Warranty", price: 495 },
 ];
 
 export const FINISHES = ["Red Cedar", "Black"] as const;
 export type Finish = (typeof FINISHES)[number];
+
+/** Swatch fill for each finish, shared by the buy box's colour picker and the collection cards. */
+export const FINISH_SWATCH: Record<Finish, string> = {
+  Black: "linear-gradient(135deg, #474644, #1c1c1b)",
+  "Red Cedar":
+    "linear-gradient(135deg, rgb(255 255 255 / 0.12), rgb(0 0 0 / 0.1)), repeating-linear-gradient(92deg, #aa704c 0 3px, #bd875e 3px 6px, #b17a55 6px 9px)",
+};
 
 export const PRODUCT_NAME = "Niseko Ice Bath";
 export const PRODUCT_IMAGE = "/products/niseko/1.webp";
@@ -107,16 +147,14 @@ export const money = (n: number) =>
 // Non-breaking spaces keep each "W64", "×" pair and "D76 cm" from splitting awkwardly.
 export const dims = (s: Size) => `W${s.width}\u00a0× L${s.length}\u00a0× D${s.depth}\u00a0cm`;
 
-export const pricingFor = (s: Size, tubOnly: boolean): Pricing =>
-  tubOnly && s.tubOnly ? s.tubOnly : s.withChiller;
+/** The price for a size with the 1HP chiller, or as the tub only. */
+export const pricingFor = (s: Size, chiller: ChillerId = "1hp"): Pricing =>
+  chiller === "tub" ? (s.tubOnly ?? { save: 0 }) : s.withChiller;
 
-/** The size's cut-out for the chosen finish (and tub-only, where the size offers it). */
-export const imageFor = (s: Size, tubOnly: boolean, finish: Finish) => {
-  const set = finish === "Black" ? s.black : s;
-  return tubOnly && set.tubOnlyImage ? set.tubOnlyImage : set.image;
-};
+/** The size's cut-out for the chosen finish. */
+export const imageFor = (s: Size, finish: Finish) => (finish === "Black" ? s.black.image : s.image);
 
-export const variantName = (s: Size, tubOnly: boolean, finish: Finish) =>
-  `${tubOnly && s.tubOnly ? `${s.name} (Tub Only)` : `${s.name} + 1HP Chiller`} · ${finish}`;
+export const variantName = (s: Size, finish: Finish, chiller: ChillerId = "1hp") =>
+  `${s.name} ${chiller === "tub" ? "· Tub Only" : `+ ${chillerById(chiller).name}`} · ${finish}`;
 
 export const priceLabel = (p: Pricing) => (p.price ? money(p.price) : "Price TBC");

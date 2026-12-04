@@ -1,52 +1,51 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
-import { ADDONS, SIZES, type AddonId, type Finish, type SizeId } from "./data";
+import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
+import { BuyBarProvider } from "./BuyBarContext";
+import { NEEDS_CHILLER, type AddonId, type ChillerId, type Finish, type SizeId } from "./data";
+import { finishFromUrl, writeFinishToUrl } from "./routes";
 
+/**
+ * Niseko Ice Bath configuration. Each size has its own page, so the size is fixed by the page; the other
+ * sizes are links. The floating buy bar's state lives in BuyBarContext (shared by all products).
+ */
 type ProductState = {
   size: SizeId;
-  setSize: (s: SizeId) => void;
   finish: Finish;
   setFinish: (finish: Finish) => void;
-  /** Tub only (no chiller) — Solo only. */
-  tubOnly: boolean;
-  setTubOnly: (v: boolean) => void;
+  /** With the 1HP chiller (to start), or the tub only. */
+  chiller: ChillerId;
+  setChiller: (c: ChillerId) => void;
   addons: Set<AddonId>;
   toggleAddon: (id: AddonId) => void;
   compareOpen: boolean;
   setCompareOpen: (open: boolean) => void;
-  /** The buy-box CTA; the sticky bar appears once it scrolls out of view. */
-  ctaEl: HTMLElement | null;
-  setCtaEl: (el: HTMLElement | null) => void;
-  /** Whether the sticky buy bar is showing (other sticky UI offsets below it). */
-  stickyBarVisible: boolean;
-  setStickyBarVisible: (v: boolean) => void;
 };
 
 const ProductContext = createContext<ProductState | null>(null);
 
-const chillerAddons = new Set(ADDONS.filter((a) => a.needsChiller).map((a) => a.id));
+/** The query only changes through setFinish, which tracks its own state, so there's nothing to subscribe to. */
+const noSubscribe = () => () => {};
 
-export function ProductProvider({ children }: { children: ReactNode }) {
-  const [size, setSizeState] = useState<SizeId>("solo");
-  const [finish, setFinish] = useState<Finish>("Red Cedar");
-  const [tubOnly, setTubOnlyState] = useState(false);
+export function ProductProvider({ size, children }: { size: SizeId; children: ReactNode }) {
+  // The colour opens on the one chosen on the collection page (?finish=black); picking one here wins after
+  // that. The URL is read on the client only, since the page is prerendered without the query.
+  const urlFinish = useSyncExternalStore(noSubscribe, finishFromUrl, () => null);
+  const [chosen, setChosen] = useState<Finish | null>(null);
+  const finish = chosen ?? urlFinish ?? "Red Cedar";
+  const [chiller, setChillerState] = useState<ChillerId>("1hp");
   const [addons, setAddons] = useState<Set<AddonId>>(() => new Set());
   const [compareOpen, setCompareOpen] = useState(false);
-  const [ctaEl, setCtaEl] = useState<HTMLElement | null>(null);
-  const [stickyBarVisible, setStickyBarVisible] = useState(false);
 
-  const dropChillerAddons = () =>
-    setAddons((prev) => new Set([...prev].filter((id) => !chillerAddons.has(id))));
-
-  const setSize = (s: SizeId) => {
-    setSizeState(s);
-    if (!SIZES[s].tubOnly) setTubOnlyState(false);
+  const setFinish = (f: Finish) => {
+    setChosen(f);
+    writeFinishToUrl(f);
   };
 
-  const setTubOnly = (v: boolean) => {
-    setTubOnlyState(v);
-    if (v) dropChillerAddons();
+  // Choosing the tub only drops the add-ons that need a chiller.
+  const setChiller = (c: ChillerId) => {
+    setChillerState(c);
+    if (c === "tub") setAddons((prev) => new Set([...prev].filter((a) => !NEEDS_CHILLER.includes(a))));
   };
 
   const toggleAddon = (id: AddonId) =>
@@ -59,24 +58,9 @@ export function ProductProvider({ children }: { children: ReactNode }) {
 
   return (
     <ProductContext.Provider
-      value={{
-        size,
-        setSize,
-        finish,
-        setFinish,
-        tubOnly,
-        setTubOnly,
-        addons,
-        toggleAddon,
-        compareOpen,
-        setCompareOpen,
-        ctaEl,
-        setCtaEl,
-        stickyBarVisible,
-        setStickyBarVisible,
-      }}
+      value={{ size, finish, setFinish, chiller, setChiller, addons, toggleAddon, compareOpen, setCompareOpen }}
     >
-      {children}
+      <BuyBarProvider>{children}</BuyBarProvider>
     </ProductContext.Provider>
   );
 }

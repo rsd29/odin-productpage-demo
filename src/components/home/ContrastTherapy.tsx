@@ -15,7 +15,7 @@ export function ContrastTherapy() {
       <Container className="flex items-center gap-[107px] max-xl:gap-14 max-lg:flex-col max-lg:items-stretch max-lg:gap-8">
         <div className="flex w-[460px] shrink-0 flex-col items-start gap-[43px] max-xl:w-[400px] max-lg:w-full max-lg:gap-6">
           <h2 className="text-h2 text-odin-cream">
-            Hot, Then Cold,<br />
+            Hot, Then Cold, <br className="max-lg:hidden" />
             Then again
           </h2>
           <p className="text-body text-muted-on-dark">

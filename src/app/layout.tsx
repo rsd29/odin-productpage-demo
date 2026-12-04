@@ -5,6 +5,8 @@ import "lenis/dist/lenis.css";
 import "./globals.css";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { Footer } from "@/components/product/Footer";
+import { CartProvider } from "@/components/cart/CartContext";
+import { CartDrawer } from "@/components/cart/CartDrawer";
 
 const manrope = Manrope({
   variable: "--font-manrope",
@@ -27,8 +29,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${manrope.variable} ${neueMontreal.variable} antialiased`}>
       <body>
         <SmoothScroll>
-          {children}
-          <Footer />
+          {/* The bag is site-wide: it survives page changes and is saved on this device. */}
+          <CartProvider>
+            {children}
+            <Footer />
+            <CartDrawer />
+          </CartProvider>
         </SmoothScroll>
       </body>
     </html>

@@ -6,7 +6,7 @@ import { Research } from "@/components/home/Research";
 import { TalkToUs } from "@/components/home/TalkToUs";
 import { TitleReveal } from "@/components/home/TitleReveal";
 import { CampaignBar } from "@/components/product/CampaignBar";
-import { FounderStory } from "@/components/product/FounderStory";
+import { FOUNDER_VIDEO, FounderStory } from "@/components/product/FounderStory";
 import { Header } from "@/components/product/Header";
 import { Reviews } from "@/components/product/Reviews";
 import { UgcVideos } from "@/components/product/UgcVideos";
@@ -16,7 +16,8 @@ import { UgcVideos } from "@/components/product/UgcVideos";
 export default function HomePage() {
   return (
     <>
-      <CampaignBar />
+      {/* Launch announcement (draft copy for the client to approve). */}
+      <CampaignBar message="Introducing ODIN" cta="Read our story" href="/about" />
       {/* Transparent over the hero until scrolled. */}
       <Header overlay />
       <main>
@@ -28,7 +29,7 @@ export default function HomePage() {
         <Research />
         {/* Same reviews section as the product page. */}
         <Reviews />
-        <FounderStory />
+        <FounderStory video={FOUNDER_VIDEO} />
         <TalkToUs />
       </main>
       {/* Section titles fade in as they scroll into view. */}

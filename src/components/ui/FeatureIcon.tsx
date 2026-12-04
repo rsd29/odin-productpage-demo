@@ -98,6 +98,57 @@ const PATHS = {
     </>
   ),
   metabolism: <path d="M13 3.25L5.75 13.5H12l-1 7.25 7.25-10.25H12z" />,
+  /** Heart health: a heart with a pulse line. */
+  heart: (
+    <>
+      <path d="M12 19.75s-7.25-4.4-7.25-9.6A4 4 0 0 1 12 7.9a4 4 0 0 1 7.25 2.25c0 5.2-7.25 9.6-7.25 9.6z" />
+      <path d="M7.25 12.25h2.5l1.25-2 2 4 1.25-2h2.5" />
+    </>
+  ),
+  /** Sleep: a crescent moon with a small star. */
+  sleep: (
+    <>
+      <path d="M18.75 14.25A7.25 7.25 0 0 1 9.75 5.25a7.25 7.25 0 1 0 9 9z" />
+      <path d="M16.5 4.25v2.5M15.25 5.5h2.5" />
+    </>
+  ),
+  /** Infrared heat: three rising heat waves over a heater bar. */
+  heat: (
+    <>
+      <path d="M8 13.5c-1.2-1.5-1.2-3 0-4.5s1.2-3 0-4.5" />
+      <path d="M12 13.5c-1.2-1.5-1.2-3 0-4.5s1.2-3 0-4.5" />
+      <path d="M16 13.5c-1.2-1.5-1.2-3 0-4.5s1.2-3 0-4.5" />
+      <rect x="4.25" y="16.5" width="15.5" height="3.75" rx="1" />
+    </>
+  ),
+  /** Touchscreen control panel. */
+  touch: (
+    <>
+      <rect x="5.25" y="3.5" width="13.5" height="17" rx="2" />
+      <circle cx="12" cy="11" r="3.25" />
+      <path d="M9.5 17h5" />
+    </>
+  ),
+  /** Red light therapy: an LED panel. */
+  redlight: (
+    <>
+      <rect x="6.25" y="3.5" width="11.5" height="17" rx="1.5" />
+      <circle cx="9.75" cy="7.5" r="0.9" />
+      <circle cx="14.25" cy="7.5" r="0.9" />
+      <circle cx="9.75" cy="12" r="0.9" />
+      <circle cx="14.25" cy="12" r="0.9" />
+      <circle cx="9.75" cy="16.5" r="0.9" />
+      <circle cx="14.25" cy="16.5" r="0.9" />
+    </>
+  ),
+  /** Bluetooth audio: speaker with sound waves. */
+  audio: (
+    <>
+      <path d="M4.25 9.5h3.5l4.5-4v13l-4.5-4h-3.5z" />
+      <path d="M15.25 9.25a4 4 0 0 1 0 5.5" />
+      <path d="M17.75 6.75a7.5 7.5 0 0 1 0 10.5" />
+    </>
+  ),
 } as const;
 
 export type FeatureIconName = keyof typeof PATHS;

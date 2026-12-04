@@ -1,22 +1,28 @@
 "use client";
 
 import Image from "next/image";
-import { useRef } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import { ScrollDots } from "../ui/ScrollDots";
 import { Container } from "../ui/Container";
 import { FramedImage, type Frame } from "../ui/FramedImage";
 
 /** Body copy as paragraphs of plain text and `{ b: "…" }` key points, which are set heavier and brighter. */
-type Seg = string | { b: string };
+export type Seg = string | { b: string };
 
 // Copy: masseusehealth.co/products/niseko-ice-bath ("Why Choose the Niseko Ice Bath" slides), split into
 // short paragraphs so each tile reads hook → detail → payoff.
-const TILES: {
+export type ScienceTile = {
   tag: string;
   title: string;
   body: Seg[][];
   img: string;
-}[] = [
+  /** Photo width ÷ height (default: the Niseko portraits, 1080 ÷ 1920). */
+  ratio?: number;
+  /** Crop for this photo (default: the shared FRAME below). */
+  frame?: Frame;
+};
+
+const TILES: ScienceTile[] = [
   {
     tag: "Advanced filtration",
     title: "Niseko’s ozone filtration keeps water crystal-clear",
@@ -64,7 +70,7 @@ const TILES: {
   },
 ];
 
-/** Fixed so the photos line up across tiles whatever the copy length. */
+/** Minimum text-panel height on wide screens; all panels in a row grow together if the copy needs more. */
 const PANEL = 240;
 /**
  * One crop for all three portrait photos, pinned to the top edge: wide desktop tiles crop the photos top
@@ -73,7 +79,20 @@ const PANEL = 240;
  */
 const FRAME: Frame = { x: 0.5, y: 0 };
 
-export function TheScience() {
+/** Dark "Why choose" tiles. Defaults to the Niseko Ice Bath; other products pass their own heading and tiles. */
+export function TheScience({
+  heading = (
+    <>
+      Why Choose the <span className="max-lg:block">Niseko Ice Bath</span>
+    </>
+  ),
+  intro = "Push harder. Recover faster. Build resilience where others break. Niseko delivers cold-driven recovery for athletes and high-performers who demand more.",
+  tiles = TILES,
+}: {
+  heading?: ReactNode;
+  intro?: string;
+  tiles?: ScienceTile[];
+}) {
   const row = useRef<HTMLDivElement>(null);
   return (
     <section
@@ -82,23 +101,22 @@ export function TheScience() {
     >
       <Container className="flex flex-col gap-10 max-lg:gap-8">
         <div className="flex flex-col gap-4">
-          <h2 className="text-h2 text-white">
-            Why Choose the{" "}
-            <span className="max-lg:block">Niseko Ice Bath</span>
-          </h2>
-          <p className="text-body max-w-[720px] text-muted-on-dark">
-            Push harder. Recover faster. Build resilience where others break. Niseko delivers cold-driven
-            recovery for athletes and high-performers who demand more.
-          </p>
+          <h2 className="text-h2 text-white">{heading}</h2>
+          <p className="text-body max-w-[720px] text-muted-on-dark">{intro}</p>
         </div>
         {/*
           Phones: a swipeable row of tiles that bleeds to the screen edge. Horizontal only: overflow-y is
           hidden (overflow-x: auto would otherwise make it auto too), and the vertical padding, cancelled by
           negative margin, leaves room for the glow to fade out before the row's edge clips it.
         */}
-        <div ref={row} className="flex gap-2 max-lg:-mx-5 max-lg:-my-10 max-lg:snap-x max-lg:snap-mandatory max-lg:scroll-px-5 max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:overscroll-x-contain max-lg:px-5 max-lg:py-10 max-lg:[scrollbar-width:none]">
-          {TILES.map((t) => (
-            <div key={t.tag} className="relative min-w-0 flex-1 max-lg:w-[300px] max-lg:flex-none max-lg:snap-start">
+        {/*
+          Wide screens: a grid whose second row is every tile's text panel (shared through subgrid), so the
+          panels are all as tall as the longest copy, at least PANEL. Their tops line up and nothing is clipped,
+          whether the row holds three tiles or four.
+        */}
+        <div ref={row} className="flex gap-2 xl:grid xl:h-[580px] xl:auto-cols-fr xl:grid-flow-col xl:grid-rows-[1fr_minmax(var(--panel),auto)] xl:gap-y-0 max-lg:-mx-5 max-lg:-my-10 max-lg:snap-x max-lg:snap-mandatory max-lg:scroll-px-5 max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:overscroll-x-contain max-lg:px-5 max-lg:py-10 max-lg:[scrollbar-width:none]" style={{ "--panel": `${PANEL}px` } as CSSProperties}>
+          {tiles.map((t) => (
+            <div key={t.tag} className="relative min-w-0 flex-1 xl:row-span-2 xl:grid xl:grid-rows-subgrid max-lg:w-[300px] max-lg:flex-none max-lg:snap-start">
               {/*
                 Ambient glow, like YouTube's ambient mode: a heavily blurred, dimmed copy of the
                 photo behind the tile, bleeding its colours softly into the surrounding black.
@@ -109,14 +127,10 @@ export function TheScience() {
                   <Image src={t.img} alt="" fill sizes="120px" className="object-cover" />
                 </div>
               </div>
-              <article className="relative flex h-[580px] w-full flex-col justify-end overflow-hidden rounded-[8px] bg-black max-lg:h-[490px]">
+              <article className="relative flex h-[580px] w-full flex-col justify-end overflow-hidden rounded-[8px] bg-black xl:row-span-2 xl:grid xl:h-auto xl:grid-rows-subgrid max-lg:h-[490px]">
                 {/* The photo fills the whole tile; the text panel sits over its lower part as frosted glass */}
-                <FramedImage src={t.img} alt="" sizes="480px" ratio={1080 / 1920} {...FRAME} />
-                <div
-                  // Fixed height on wide screens so the photos line up; narrower tiles let the panel grow to fit the copy.
-                  className="relative flex flex-col gap-3 border-t border-white/10 bg-[rgb(20_20_20/0.45)] p-6 text-white backdrop-blur-[16px] backdrop-saturate-[1.2] max-xl:h-auto! max-lg:p-5"
-                  style={{ height: PANEL }}
-                >
+                <FramedImage src={t.img} alt="" sizes="480px" ratio={t.ratio ?? 1080 / 1920} {...(t.frame ?? FRAME)} />
+                <div className="relative flex flex-col gap-3 border-t border-white/10 bg-[rgb(20_20_20/0.45)] p-6 text-white backdrop-blur-[16px] backdrop-saturate-[1.2] xl:row-start-2 max-lg:p-5">
                   <div className="flex flex-col gap-[6px]">
                     <h3 className="text-h3">{t.tag}</h3>
                     <p className="text-h5 text-balance text-white/75">{t.title}</p>
@@ -141,7 +155,7 @@ export function TheScience() {
             </div>
           ))}
         </div>
-        <ScrollDots scroller={row} count={TILES.length} tone="dark" className="lg:hidden" />
+        <ScrollDots scroller={row} count={tiles.length} tone="dark" className="lg:hidden" />
       </Container>
     </section>
   );

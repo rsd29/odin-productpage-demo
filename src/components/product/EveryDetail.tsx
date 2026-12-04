@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useLenis } from "lenis/react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Container } from "../ui/Container";
 import { FramedImage, type Frame } from "../ui/FramedImage";
 import { ScrollDots } from "../ui/ScrollDots";
@@ -13,8 +13,13 @@ const IMG = "/products/niseko";
  * Fit the complete PNG inside its box with an inset (`--inset`: 32px a side on desktop, 8px on phones);
  * hotspots share its frame and use source-image fractions.
  */
-const PRODUCT_RATIO = 6324 / 2496;
-const PRODUCT_WIDTH = `min(calc(100cqw - var(--inset)), calc((100cqh - var(--inset)) * ${PRODUCT_RATIO}))`;
+/**
+ * Phones: the frame is as tall as the product needs to span the screen's width (its 16px inset aside), so a
+ * sauna is drawn full width like the tub; never under 200px (the wide Niseko).
+ */
+const phoneFrameHeight = (ratio: number) => `max(200px, calc((100vw - 16px) / ${ratio} + 16px))`;
+const productWidth = (ratio: number) =>
+  `min(calc(100cqw - var(--inset)), calc((100cqh - var(--inset)) * ${ratio}))`;
 /** Phones (below the lg breakpoint) open details in a bottom sheet instead of the side panel. */
 const isPhone = () => window.matchMedia("(width < 64rem)").matches;
 
@@ -29,11 +34,13 @@ const Chevron = ({ dir = "right" }: { dir?: "left" | "right" }) => (
  * detail, and swipes sideways between all six, with dots and arrows; the hotspot follows along.
  */
 function DetailSheet({
+  details,
   open,
   index,
   onIndex,
   onClose,
 }: {
+  details: Detail[];
   open: boolean;
   index: number;
   onIndex: (i: number) => void;
@@ -64,7 +71,7 @@ function DetailSheet({
   const go = (i: number) => {
     const t = track.current;
     if (!t) return;
-    const next = Math.max(0, Math.min(DETAILS.length - 1, i));
+    const next = Math.max(0, Math.min(details.length - 1, i));
     t.scrollTo({ left: next * t.clientWidth, behavior: "smooth" });
   };
 
@@ -99,11 +106,11 @@ function DetailSheet({
         }}
         className="flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none]"
       >
-        {DETAILS.map((d, i) => (
+        {details.map((d, i) => (
           <li
             key={d.n}
             aria-roledescription="slide"
-            aria-label={`${i + 1} of ${DETAILS.length}: ${d.title}`}
+            aria-label={`${i + 1} of ${details.length}: ${d.title}`}
             className="w-full shrink-0 snap-center px-5"
           >
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[8px] bg-warm-off-white">
@@ -129,11 +136,11 @@ function DetailSheet({
         >
           <Chevron dir="left" />
         </button>
-        <ScrollDots scroller={track} count={DETAILS.length} className="" />
+        <ScrollDots scroller={track} count={details.length} className="" />
         <button
           type="button"
           onClick={() => go(index + 1)}
-          disabled={index === DETAILS.length - 1}
+          disabled={index === details.length - 1}
           aria-label="Next detail"
           className="flex size-10 cursor-pointer items-center justify-center rounded-full border border-line text-odin-grey disabled:cursor-default disabled:opacity-30"
         >
@@ -145,7 +152,7 @@ function DetailSheet({
 }
 const pos = (x: number, y: number) => ({ left: `${x * 100}%`, top: `${y * 100}%` });
 
-type Detail = {
+export type Detail = {
   n: string;
   title: string;
   at: [number, number];
@@ -155,7 +162,7 @@ type Detail = {
   body: string;
 };
 
-const DETAILS: Detail[] = [
+const NISEKO_DETAILS: Detail[] = [
   {
     n: "01",
     title: "Powerful 1HP chiller",
@@ -206,16 +213,26 @@ const DETAILS: Detail[] = [
   },
 ];
 
-export function EveryDetail() {
+/** The main product image the hotspots sit on (`at` positions are fractions of it). */
+export type DetailImage = { src: string; alt: string; /** width ÷ height */ ratio: number };
+
+const NISEKO_IMAGE: DetailImage = {
+  src: `${IMG}/niseko-detail.png`,
+  alt: "Niseko Ice Bath with chiller and cedar step",
+  ratio: 6324 / 2496,
+};
+
+/** Hotspot explorer. Defaults to the Niseko Ice Bath; other products pass their own image and details. */
+export function EveryDetail({ details = NISEKO_DETAILS, image = NISEKO_IMAGE }: { details?: Detail[]; image?: DetailImage }) {
   const [active, setActive] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const d = DETAILS[active];
+  const d = details[active];
   /** Select a detail; on phones that also opens the sheet. */
   const pick = (i: number) => {
     setActive(i);
     if (isPhone()) setSheetOpen(true);
   };
-  const go = (delta: number) => setActive((i) => (i + delta + DETAILS.length) % DETAILS.length);
+  const go = (delta: number) => setActive((i) => (i + delta + details.length) % details.length);
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "ArrowRight") go(1);
@@ -228,7 +245,7 @@ export function EveryDetail() {
       id="details"
       onKeyDown={onKeyDown}
       // Phones: natural height, with the panels stacked.
-      className="flex h-[85svh] max-h-[960px] min-h-[680px] scroll-mt-[45px] bg-white py-14 max-lg:h-auto max-lg:max-h-none max-lg:min-h-0 max-lg:py-10"
+      className="flex h-[calc(var(--svh)*85)] max-h-[960px] min-h-[680px] scroll-mt-[45px] bg-white py-14 max-lg:h-auto max-lg:max-h-none max-lg:min-h-0 max-lg:py-10"
     >
       <Container className="flex min-h-0 flex-col gap-8 max-lg:gap-6">
         <div className="flex flex-col gap-2">
@@ -238,21 +255,25 @@ export function EveryDetail() {
 
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-10 max-lg:grid-cols-1 max-lg:gap-6">
           {/* Keep the full cut-out visible, with hotspots pinned to the same image frame. */}
-          {/* Phones: bleeds to the screen edge with a smaller inset, so the tub (and its numbers) are as big as possible. */}
-          <div className="relative min-h-0 overflow-hidden rounded-[8px] [--inset:64px] [container-type:size] max-lg:-mx-5 max-lg:h-[200px] max-lg:rounded-none max-lg:[--inset:16px]">
+          {/* Phones: bleeds to the screen edge with a smaller inset, so the product (and its numbers) are as big as
+              possible, in a frame as tall as its shape needs. */}
+          <div
+            className="relative min-h-0 overflow-hidden rounded-[8px] [--inset:64px] [container-type:size] max-lg:-mx-5 max-lg:h-[var(--phone-h)] max-lg:rounded-none max-lg:[--inset:16px]"
+            style={{ "--phone-h": phoneFrameHeight(image.ratio) } as CSSProperties}
+          >
             <div
               className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-              style={{ width: PRODUCT_WIDTH, aspectRatio: "6324 / 2496" }}
+              style={{ width: productWidth(image.ratio), aspectRatio: image.ratio }}
             >
               <Image
-                src={`${IMG}/niseko-detail.png`}
-                alt="Niseko Ice Bath with chiller and cedar step"
+                src={image.src}
+                alt={image.alt}
                 fill
                 sizes="(min-width: 1440px) 763px, 60vw"
                 className="object-contain"
               />
 
-              {DETAILS.map((h, i) => {
+              {details.map((h, i) => {
                 const on = active === i;
                 return (
                   <div
@@ -307,7 +328,7 @@ export function EveryDetail() {
             </div>
 
             <ul className="grid grid-cols-2 gap-x-6 max-lg:grid-cols-1">
-              {DETAILS.map((s, i) => {
+              {details.map((s, i) => {
                 const on = active === i;
                 return (
                   <li key={s.n}>
@@ -340,7 +361,7 @@ export function EveryDetail() {
           </div>
         </div>
       </Container>
-      <DetailSheet open={sheetOpen} index={active} onIndex={setActive} onClose={() => setSheetOpen(false)} />
+      <DetailSheet details={details} open={sheetOpen} index={active} onIndex={setActive} onClose={() => setSheetOpen(false)} />
     </section>
   );
 }

@@ -19,6 +19,31 @@
   --font-display: var(--font-neue-montreal), var(--font-manrope), ui-sans-serif, sans-serif;
 }
 
+/*
+ * Short desktop screens (laptops): the whole site one step smaller, like the browser's own zoom, so more of
+ * each page (and more of the cart) fits on screen. By height, not width: a 1440×900 laptop shows ~790px of
+ * page, a desktop monitor ~950px. Phones (below 1024px wide) and tall screens are unchanged.
+ * Zoom also shrinks viewport units, so full-height pieces divide by --zoom (see --dvh / --svh).
+ */
+:root {
+  --zoom: 1;
+  --dvh: calc(1dvh / var(--zoom));
+  --svh: calc(1svh / var(--zoom));
+}
+@media (width >= 64rem) and (height <= 920px) {
+  :root {
+    --zoom: 0.9;
+  }
+}
+@media (width >= 64rem) and (height <= 740px) {
+  :root {
+    --zoom: 0.8;
+  }
+}
+html {
+  zoom: var(--zoom);
+}
+
 /* Text styles (Figma: Heading/*, Body/*, Label/*), headings one step up from the Figma scale after review. Letter-spacing 8% = 0.08em. */
 @utility text-display {
   font-family: var(--font-display);
@@ -30,13 +55,22 @@
     font-size: 36px;
   }
 }
+/* A product page's name in its buy box: the display style, sized to its column so the longest name
+   ("PureLight Infrared Sauna – 2P") stays on one line, up to the display size. The buy box is the container. */
+@utility text-product-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: min(48px, 7.8cqi);
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+}
 @utility text-h2 {
   font-family: var(--font-display);
   font-weight: 500;
   font-size: 36px;
   line-height: 1.12;
   @media (width < 64rem) {
-    font-size: 28px;
+    font-size: 24px;
   }
 }
 @utility text-h3 {
@@ -82,8 +116,19 @@
 @utility text-body {
   font-family: var(--font-sans);
   font-weight: 300;
-  font-size: 15px;
+  /* 15px across the site; the editorial pages (About, FAQs, Support) raise it with BODY_UP. */
+  font-size: var(--body-size, 15px);
   line-height: 1.5;
+}
+/* A section's subheading under its title: bigger than body copy, still light. */
+@utility text-lede {
+  font-family: var(--font-sans);
+  font-weight: 300;
+  font-size: 20px;
+  line-height: 1.45;
+  @media (width < 64rem) {
+    font-size: 17px;
+  }
 }
 @utility text-label-sm {
   font-family: var(--font-sans);
@@ -259,4 +304,114 @@ body {
 }
 [data-reveal][data-revealed] {
   opacity: 1;
+}
+
+/* About page: lines rise out of a mask, blocks wipe open from the bottom, links underline on hover.
+   Only armed (hidden) once JS runs, so the page is whole without it. See components/about/Reveal. */
+.reveal-line {
+  display: block;
+  overflow: hidden;
+  /* Room for descenders and accents inside the mask. */
+  padding-block: 0.06em;
+  margin-block: -0.06em;
+}
+.reveal-line > span {
+  display: block;
+  transition: transform 650ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 45ms);
+}
+.reveal-lines[data-armed]:not([data-in]) .reveal-line > span {
+  transform: translateY(110%);
+}
+.reveal-block {
+  transition: clip-path 850ms cubic-bezier(0.77, 0, 0.18, 1);
+  clip-path: inset(0 0 0 0);
+}
+.reveal-block[data-armed]:not([data-in]) {
+  clip-path: inset(100% 0 0 0);
+}
+.reveal-fade {
+  transition:
+    opacity 700ms ease calc(var(--i, 0) * 80ms),
+    transform 900ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 80ms);
+}
+.reveal-fade[data-armed]:not([data-in]) {
+  opacity: 0;
+  transform: translateY(18px);
+}
+.reveal-rule {
+  transform-origin: left;
+  transition: transform 1100ms cubic-bezier(0.77, 0, 0.18, 1);
+}
+.reveal-rule[data-armed]:not([data-in]) {
+  transform: scaleX(0);
+}
+/* Launch About Us questions: open with a short height transition where the browser supports it. */
+.ownership-faq {
+  interpolate-size: allow-keywords;
+}
+.ownership-faq::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 450ms cubic-bezier(0.16, 1, 0.3, 1),
+    content-visibility 450ms allow-discrete;
+}
+.ownership-faq[open]::details-content {
+  block-size: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ownership-faq::details-content {
+    transition: none;
+  }
+}
+.u-line {
+  background: linear-gradient(currentColor, currentColor) no-repeat right bottom / 0 1px;
+  transition: background-size 450ms cubic-bezier(0.625, 0.05, 0, 1);
+}
+.u-line:hover,
+.u-line:focus-visible {
+  background-position: left bottom;
+  background-size: 100% 1px;
+}
+
+/*
+ * Cart drawer: <dialog class="cart-drawer"> slides in from the right edge on open and back out on close,
+ * with the backdrop fading. Same mechanics as .sheet (starting-style + allow-discrete).
+ */
+.cart-drawer {
+  inset: 0 0 0 auto;
+  translate: 100% 0;
+  transition:
+    translate 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    overlay 460ms allow-discrete,
+    display 460ms allow-discrete;
+}
+.cart-drawer[open] {
+  translate: 0 0;
+}
+@starting-style {
+  .cart-drawer[open] {
+    translate: 100% 0;
+  }
+}
+.cart-drawer::backdrop {
+  background-color: rgb(33 33 33 / 0);
+  transition:
+    background-color 360ms ease-out,
+    overlay 460ms allow-discrete,
+    display 460ms allow-discrete;
+}
+.cart-drawer[open]::backdrop {
+  background-color: rgb(33 33 33 / 0.45);
+}
+@starting-style {
+  .cart-drawer[open]::backdrop {
+    background-color: rgb(33 33 33 / 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cart-drawer,
+  .cart-drawer::backdrop {
+    transition: none;
+  }
 }

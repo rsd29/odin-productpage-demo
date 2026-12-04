@@ -34,6 +34,18 @@ export function TalkToUs() {
             Not sure which size fits, or what power you need? Our recovery specialists will check it with you and
             plan delivery. Real advice, zero pressure.
           </p>
+          <p className="text-body text-muted-on-dark">
+            Or visit our showroom at{" "}
+            <a
+              href="https://maps.google.com/?q=117+York+Street,+South+Melbourne+VIC+3205"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-odin-cream underline underline-offset-4 hover:opacity-80"
+            >
+              117 York Street, South Melbourne
+            </a>
+            .
+          </p>
         </div>
 
         {/* Call card. */}

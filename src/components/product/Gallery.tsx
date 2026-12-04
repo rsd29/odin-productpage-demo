@@ -11,7 +11,8 @@ import {
 } from "react";
 import { FramedImage, type Frame } from "../ui/FramedImage";
 import { preloadImages } from "../ui/preload";
-import { FINISHES, type Finish } from "./data";
+import { useBuyBar } from "./BuyBarContext";
+import { SIZES, SIZE_ORDER, type Finish, type SizeId } from "./data";
 import { useProduct } from "./ProductContext";
 import { STICKY_BAR } from "./StickyBar";
 
@@ -28,7 +29,7 @@ const GALLERY: Record<Finish, string[]> = {
 /** Main image width (712 column − 88 thumbs − 12 gap). */
 const MAIN = 612;
 /** Per-image framing (by path → focus/zoom); unlisted images are centred square photos shown whole. */
-const FRAME: Record<string, Frame & { ratio?: number }> = {
+const FRAME: GalleryFrames = {
   [RED_CEDAR[0]]: { x: 0.49, y: 0.52, zoom: 1.1 },
   [RED_CEDAR[10]]: { ratio: 1.5, x: 0.45 },
 };
@@ -58,7 +59,27 @@ const Chevron = ({ up }: { up?: boolean }) => (
   </svg>
 );
 
-export function Gallery() {
+export type GalleryFrames = Record<string, Frame & { ratio?: number }>;
+
+/** Black sets per size: the black photos are per-size cut-outs, so each size's page leads with its own. */
+const BLACK_BY_SIZE = Object.fromEntries(
+  SIZE_ORDER.map((id) => {
+    const own = SIZES[id].black.image;
+    return [id, { ...GALLERY, Black: [own, ...GALLERY.Black.filter((src) => src !== own)] }];
+  }),
+) as Record<SizeId, Record<Finish, string[]>>;
+
+/** The Niseko's gallery: one photo set per finish, switched by the finish selector. */
+export function NisekoGallery() {
+  const { finish, size } = useProduct();
+  return <Gallery sets={BLACK_BY_SIZE[size]} current={finish} frames={FRAME} />;
+}
+
+/**
+ * Product gallery. `sets` holds one photo list per variant (e.g. finish); `current` picks the one shown.
+ * Changing `current` restarts from the first photo, crossfading from the one on screen.
+ */
+export function Gallery({ sets, current, frames = {} }: { sets: Record<string, string[]>; current: string; frames?: GalleryFrames }) {
   const [active, setActive] = useState(0);
   // Keep the last loaded photo underneath while the requested photo loads and fades in.
   const [prev, setPrev] = useState<string | null>(null);
@@ -69,29 +90,30 @@ export function Gallery() {
   /** Smooth (lerped) wheel scrolling for the vertical rail, matching the page's Lenis feel. */
   const railLenis = useRef<Lenis | null>(null);
   const thumbs = useRef<(HTMLButtonElement | null)[]>([]);
-  const { stickyBarVisible, finish } = useProduct();
-  const images = GALLERY[finish];
+  const { stickyBarVisible } = useBuyBar();
+  const images = sets[current];
   const src = images[active];
   const ready = loadedSrc === src;
-  // A new finish starts its gallery from the first photo, crossfading from the photo on screen.
-  const [galleryFinish, setGalleryFinish] = useState(finish);
-  if (galleryFinish !== finish) {
-    setGalleryFinish(finish);
-    const outgoing = GALLERY[galleryFinish][active];
+  // A new set starts from its first photo, crossfading from the photo on screen.
+  const [shownSet, setShownSet] = useState(current);
+  if (shownSet !== current) {
+    setShownSet(current);
+    const outgoing = sets[shownSet][active];
     if (loadedSrc === outgoing) setPrev(outgoing);
     setLoadedSrc(null);
     setActive(0);
   }
 
-  // Start the black photos immediately, ahead of the longer background gallery queue.
+  // Start the other variants' lead photos immediately (they're what a switch shows first), ahead of the
+  // longer background queue: the current set first, then the rest.
   useEffect(() => {
-    preloadImages(BLACK, "720px", { eager: true });
-    const order = [finish, ...FINISHES.filter((f) => f !== finish)];
-    for (const f of order) {
-      preloadImages(GALLERY[f], "720px");
-      preloadImages(GALLERY[f], "88px");
+    const keys = [current, ...Object.keys(sets).filter((k) => k !== current)];
+    for (const k of keys.slice(1)) preloadImages(sets[k].slice(0, 4), "720px", { eager: true });
+    for (const k of keys) {
+      preloadImages(sets[k], "720px");
+      preloadImages(sets[k], "88px");
     }
-  }, [finish]);
+  }, [sets, current]);
   const top = TOP;
   const bottom = stickyBarVisible ? BOTTOM_WITH_BAR : BOTTOM_GAP;
 
@@ -129,7 +151,7 @@ export function Gallery() {
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [measure, finish]);
+  }, [measure, current]);
 
   // Desktop rail: its own Lenis instance, so the wheel glides with the same lerp as the page instead of
   // stepping natively. At either end it overscrolls, handing the wheel back to the page.
@@ -293,12 +315,12 @@ export function Gallery() {
       <div
         className="relative min-w-0 flex-1 overflow-hidden rounded-[8px] bg-warm-off-white transition-[height] duration-300 max-xl:aspect-square max-xl:h-auto! max-xl:w-full max-xl:flex-none"
         // Square, like the photos, so nothing is cropped off the sides; shrinks only if the viewport can't fit it while pinned.
-        style={{ height: `min(${MAIN}px, calc(100dvh - ${top + bottom}px))` }}
+        style={{ height: `min(${MAIN}px, calc(var(--dvh) * 100 - ${top + bottom}px))` }}
       >
         {/* Crossfade: the outgoing image stays underneath until the incoming one has loaded and faded in. */}
         {prev !== null && (
           <div key={`prev-${prev}`} aria-hidden="true" className="absolute inset-0 bg-warm-off-white">
-            <FramedImage src={prev} alt="" sizes="720px" {...FRAME[prev]} />
+            <FramedImage src={prev} alt="" sizes="720px" {...frames[prev]} />
           </div>
         )}
         <div
@@ -317,7 +339,7 @@ export function Gallery() {
               if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
                 setPrev(null);
             }}
-            {...FRAME[src]}
+            {...frames[src]}
           />
         </div>
       </div>

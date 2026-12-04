@@ -4,25 +4,49 @@ import { useLenis } from "lenis/react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/Button";
 import { CampaignBadge } from "../ui/CampaignBadge";
-import { ADDONS, PRODUCT_NAME, SIZES, money, priceLabel, pricingFor, variantName } from "./data";
+import { useBuyBar } from "./BuyBarContext";
+import { useAddNiseko } from "./BuyBox";
+import { ADDONS, PRODUCT_NAME, SIZES, money, priceLabel, pricingFor, variantName, type Pricing } from "./data";
 import { useProduct } from "./ProductContext";
 
 /** Bar geometry — exported so pinned layouts (e.g. the gallery) can leave room for it. */
 export const STICKY_BAR = { height: 68, bottom: 16 };
 const EASE = "duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
 
-/** Floating buy bar, shown after the main CTA and hidden when its bottom edge reaches the footer. */
+/** The Niseko's floating buy bar: its name, chosen variant and price. */
 export function StickyBar() {
-  const { size, finish, tubOnly, addons, ctaEl, stickyBarVisible: visible, setStickyBarVisible: setVisible } = useProduct();
+  const { size, finish, chiller, addons } = useProduct();
+  const s = SIZES[size];
+  const p = pricingFor(s, chiller);
+  const addonTotal = ADDONS.filter((a) => addons.has(a.id)).reduce((sum, a) => sum + a.price, 0);
+  const onAdd = useAddNiseko();
+  return <StickyBuyBar name={PRODUCT_NAME} detail={variantName(s, finish, chiller)} pricing={p} extra={addonTotal} onAdd={onAdd} />;
+}
+
+/**
+ * Floating buy bar for any product, shown after the buy box's CTA and hidden when its bottom edge reaches
+ * the footer. `extra` (add-ons) is added to both the sale and was price, since add-ons aren't discounted.
+ */
+export function StickyBuyBar({
+  name,
+  detail,
+  pricing: p,
+  extra = 0,
+  onAdd,
+}: {
+  name: string;
+  detail: string;
+  pricing: Pricing;
+  extra?: number;
+  /** Adds the configured product to the bag; without it, the button scrolls back up to the buy box. */
+  onAdd?: () => void;
+}) {
+  const { ctaEl, stickyBarVisible: visible, setStickyBarVisible: setVisible } = useBuyBar();
   const lenis = useLenis();
   const [onDark, setOnDark] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
-  const s = SIZES[size];
-  const p = pricingFor(s, tubOnly);
-  const addonTotal = ADDONS.filter((a) => addons.has(a.id)).reduce((sum, a) => sum + a.price, 0);
-  const price = p.price ? money(p.price + addonTotal) : priceLabel(p);
-  // Add-ons aren't discounted, so they count towards the was price too.
-  const wasPrice = p.price && p.compareAt ? money(p.compareAt + addonTotal) : undefined;
+  const price = p.price ? money(p.price + extra) : priceLabel(p);
+  const wasPrice = p.price && p.compareAt ? money(p.compareAt + extra) : undefined;
 
   useEffect(() => {
     if (!ctaEl) return;
@@ -95,10 +119,10 @@ export function StickyBar() {
 
         {/* Desktop: name · variant, then the price. */}
         <p className={`relative min-w-0 flex-1 truncate transition-colors max-lg:hidden ${EASE}`}>
-          <span className={`text-h5 ${ink}`}>{PRODUCT_NAME}</span>
+          <span className={`text-h5 ${ink}`}>{name}</span>
           <span className={`text-body ${sub}`}>
             {"  ·  "}
-            {variantName(s, tubOnly, finish)}
+            {detail}
           </span>
         </p>
         <span className={`relative whitespace-nowrap font-display text-[24px] font-medium tabular-nums transition-colors max-lg:hidden ${EASE} ${ink}`}>
@@ -106,7 +130,7 @@ export function StickyBar() {
         </span>
         {/* Phones: name on top, sale price and struck-through was price underneath. */}
         <div className={`relative flex min-w-0 flex-1 flex-col gap-[2px] transition-colors lg:hidden ${EASE}`}>
-          <span className={`text-h5 truncate leading-[1.2] ${ink}`}>{PRODUCT_NAME}</span>
+          <span className={`text-h5 truncate leading-[1.2] ${ink}`}>{name}</span>
           <span className="flex items-baseline gap-2 whitespace-nowrap font-display font-medium leading-[1.2] tabular-nums">
             <span className={`text-[17px] ${ink}`}>{price}</span>
             {wasPrice && <s className={`text-[14px] decoration-[1.5px] ${sub}`}>{wasPrice}</s>}
@@ -121,7 +145,7 @@ export function StickyBar() {
         <Button
           variant={onDark ? "primary" : "inverse"}
           className="relative h-12 shrink-0 px-6 py-0 font-display! text-[15px]! font-medium! max-lg:h-11 max-lg:px-4"
-          onClick={() => lenis?.scrollTo(0)}
+          onClick={onAdd ?? (() => lenis?.scrollTo(0))}
         >
           Add to Cart
         </Button>

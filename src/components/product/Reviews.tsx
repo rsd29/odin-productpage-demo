@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { ScrollDots } from "../ui/ScrollDots";
 import { Container } from "../ui/Container";
 
-type Testimonial = { quote: string; name: string; role: string };
+export type Testimonial = { quote: string; name: string; role: string };
 
 // Source: masseusehealth.co/products/niseko-ice-bath ("Trusted By Elite Australian Athletes").
 const ROWS: Testimonial[][] = [
@@ -23,6 +23,9 @@ const ROWS: Testimonial[][] = [
     { quote: "Having cold therapy at home makes recovery easy.", name: "Mitch Owen", role: "Professional Cricketer" },
   ],
 ];
+
+/** The athlete quotes as one row, for the product pages (the homepage keeps two). */
+export const ATHLETE_REVIEWS: Testimonial[][] = [ROWS.flat()];
 
 const initials = (name: string) =>
   name
@@ -81,15 +84,16 @@ function MarqueeRow({ items, reverse, duration }: { items: Testimonial[]; revers
  * Phones: both rows in one swipeable block, so they move together, with a single set of dots. A two-row
  * grid filled column by column keeps each row's cards the same height.
  */
-function SwipeRows() {
+function SwipeRows({ rows, label }: { rows: Testimonial[][]; label: string }) {
   const row = useRef<HTMLUListElement>(null);
-  const columns = ROWS[0].map((t, i) => [t, ROWS[1][i]].filter(Boolean));
+  const columns = rows[0].map((_, i) => rows.map((r) => r[i]).filter(Boolean));
   return (
     <div className="flex flex-col gap-6">
       <ul
         ref={row}
-        aria-label="Athlete reviews"
-        className="grid auto-cols-[290px] grid-flow-col grid-rows-2 gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain snap-x snap-mandatory scroll-px-5 px-5 [scrollbar-width:none]"
+        aria-label={label}
+        style={{ gridTemplateRows: `repeat(${rows.length}, auto)` }}
+        className="grid auto-cols-[290px] grid-flow-col gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain snap-x snap-mandatory scroll-px-5 px-5 [scrollbar-width:none]"
       >
         {columns.flat().map((t) => (
           <li key={t.name} className="flex snap-start">
@@ -102,23 +106,36 @@ function SwipeRows() {
   );
 }
 
-export function Reviews() {
+/**
+ * Testimonial marquee. Defaults to the athlete quotes; other products pass their own rows. Each desktop row
+ * loops by repeating itself, so a row needs enough cards (about 4+) to be wider than the screen.
+ */
+export function Reviews({
+  rows = ROWS,
+  subtitle = "And by elite Australian athletes.",
+  label = "Athlete reviews",
+}: {
+  rows?: Testimonial[][];
+  subtitle?: string;
+  label?: string;
+}) {
   return (
     <section id="reviews" data-header-theme="dark" className="overflow-hidden bg-olive-grey py-16 max-lg:py-10">
       <Container className="flex flex-col gap-14 max-lg:gap-10">
         <div className="flex flex-col gap-4">
           <h2 className="text-h2 text-white">Trusted by 30,000+ Happy Customers</h2>
-          <p className="text-body text-muted-on-dark">And by elite Australian athletes.</p>
+          <p className="text-lede text-muted-on-dark">{subtitle}</p>
         </div>
 
       </Container>
 
       <div className="mt-16 flex flex-col gap-4 max-lg:hidden">
-        <MarqueeRow items={ROWS[0]} duration={70} />
-        <MarqueeRow items={ROWS[1]} duration={80} reverse />
+        {rows.map((r, i) => (
+          <MarqueeRow key={i} items={r} duration={70 + i * 10} reverse={i % 2 === 1} />
+        ))}
       </div>
       <div className="mt-10 lg:hidden">
-        <SwipeRows />
+        <SwipeRows rows={rows} label={label} />
       </div>
     </section>
   );

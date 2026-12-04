@@ -3,13 +3,11 @@ import { SIZES, type SizeId } from "./data";
 
 /** Tub centre + zoom per cut-out (measured from each image's opaque pixels) so every tub fills ~85% of its box. */
 const N = "/products/niseko";
-const VARIANT_FRAME: Record<string, Frame> = {
+export const VARIANT_FRAME: Record<string, Frame> = {
   [`${N}/variant-solo.webp`]: { x: 0.415, y: 0.505, zoom: 1.25 },
-  [`${N}/variant-solo-tub.webp`]: { x: 0.49, y: 0.5, zoom: 1.33 },
   [`${N}/variant-lux.webp`]: { x: 0.485, y: 0.535, zoom: 1.6 },
   [`${N}/variant-grande.webp`]: { x: 0.5, y: 0.5, zoom: 1.38 },
   [`${N}/black-1.webp`]: { x: 0.506, y: 0.5, zoom: 1.07 },
-  [`${N}/black-2.webp`]: { x: 0.5, y: 0.5, zoom: 1.31 },
   [`${N}/black-3.webp`]: { x: 0.502, y: 0.5, zoom: 1.25 },
   [`${N}/black-4.webp`]: { x: 0.5, y: 0.5, zoom: 1.36 },
 };

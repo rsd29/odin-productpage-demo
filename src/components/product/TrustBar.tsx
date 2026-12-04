@@ -27,10 +27,7 @@ export function TrustBar() {
   return (
     <section className="overflow-hidden bg-warm-off-white py-14 max-lg:py-10">
       <Container className="pb-10 max-lg:pb-8">
-        <h2 className="text-h2 text-odin-grey max-[360px]:text-[26px]">
-          Trusted By{" "}
-          <span className="max-lg:block max-lg:whitespace-nowrap">Elite Australian Athletes</span>
-        </h2>
+        <h2 className="text-h2 text-center text-odin-grey max-[360px]:text-[26px]">Trusted by Elite Athletes</h2>
       </Container>
       <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_10%,#000_90%,transparent)] motion-reduce:overflow-x-auto">
         <div
